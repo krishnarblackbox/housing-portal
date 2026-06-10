@@ -4,7 +4,8 @@ import useSWR from "swr";
 import { PropertyRecord } from "@/lib/types";
 import { useMarketStore } from "@/lib/store";
 
-const fetcher = (url: string) => fetch(url).then((r) => r.json());
+const fetcher = (url: string) =>
+  fetch(url).then((r) => r.json());
 
 type SortKey = keyof PropertyRecord;
 
@@ -22,30 +23,31 @@ export default function PropertyTable() {
   if (filters.minPrice) params.set("minPrice", String(filters.minPrice));
   if (filters.maxPrice) params.set("maxPrice", String(filters.maxPrice));
 
-  const { data, isLoading } = useSWR<PropertyRecord[]>(
+  const { data, isLoading, error } = useSWR<PropertyRecord[]>(
     `/api/market/properties?${params.toString()}`,
     fetcher
   );
 
+  // Guard: data must be a non-empty array
+  const safeData: PropertyRecord[] = Array.isArray(data) ? data : [];
+
   const sorted = useMemo(() => {
-    if (!data) return [];
-    return [...data].sort((a, b) => {
+    if (safeData.length === 0) return [];
+    return [...safeData].sort((a, b) => {
       const av = a[sortKey] as number;
       const bv = b[sortKey] as number;
       return sortDir === "asc" ? av - bv : bv - av;
     });
-  }, [data, sortKey, sortDir]);
+  }, [safeData, sortKey, sortDir]);
 
   const paged = sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const totalPages = Math.ceil(sorted.length / PAGE_SIZE);
 
   const handleSort = (key: SortKey) => {
-    if (key === sortKey) setDir(sortDir === "asc" ? "desc" : "asc");
+    if (key === sortKey) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
     else { setSortKey(key); setSortDir("desc"); }
     setPage(1);
   };
-
-  function setDir(d: "asc" | "desc") { setSortDir(d); }
 
   const cols: { key: SortKey; label: string; fmt?: (v: number) => string }[] = [
     { key: "id", label: "ID" },
@@ -60,6 +62,14 @@ export default function PropertyTable() {
   ];
 
   if (isLoading) return <div className="h-48 bg-slate-700/30 rounded-lg animate-pulse" />;
+
+  if (error || safeData.length === 0) {
+    return (
+      <div className="h-32 flex items-center justify-center text-slate-500 text-sm rounded-lg border border-slate-700">
+        {error ? "Market API unavailable — start the Java backend." : "No properties match the current filters."}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3">
@@ -95,7 +105,9 @@ export default function PropertyTable() {
               <tr key={r.id} className="hover:bg-slate-800/50 transition-colors">
                 {cols.map((c) => (
                   <td key={c.key} className="px-3 py-2 text-slate-300 whitespace-nowrap">
-                    {c.fmt ? c.fmt(r[c.key] as number) : r[c.key]}
+                    {c.fmt
+                      ? c.fmt(r[c.key] as number)
+                      : String(r[c.key] ?? "—")}
                   </td>
                 ))}
               </tr>
@@ -109,7 +121,9 @@ export default function PropertyTable() {
             <button
               key={p}
               onClick={() => setPage(p)}
-              className={`w-8 h-8 rounded text-sm ${p === page ? "bg-blue-600 text-white" : "bg-slate-700 text-slate-400 hover:bg-slate-600"}`}
+              className={`w-8 h-8 rounded text-sm ${
+                p === page ? "bg-blue-600 text-white" : "bg-slate-700 text-slate-400 hover:bg-slate-600"
+              }`}
             >
               {p}
             </button>

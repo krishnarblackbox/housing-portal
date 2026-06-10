@@ -4,6 +4,19 @@ A unified portal hosting two independent applications, both backed by the ML reg
 
 ---
 
+## Screenshots
+
+### Home — Portal Landing Page
+![Home](docs/screenshots/home.png)
+
+### App 1 — Property Value Estimator
+![Estimator](docs/screenshots/estimator.png)
+
+### App 2 — Property Market Analysis
+![Market](docs/screenshots/market.png)
+
+---
+
 ## Architecture
 
 ```
@@ -41,7 +54,7 @@ Open **http://localhost:3000**
 
 ## App 1 — Property Value Estimator
 
-**Frontend:** `/estimator`  
+**Frontend:** `/estimator`
 **Backend:** Python 3.12 + FastAPI (port 8001)
 
 Features:
@@ -54,7 +67,7 @@ Features:
 
 ## App 2 — Property Market Analysis
 
-**Frontend:** `/market`  
+**Frontend:** `/market`
 **Backend:** Java 21 + Spring Boot 3.4.4 (port 8080)
 
 Features:

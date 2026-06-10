@@ -18,10 +18,20 @@ const FEATURE_LABELS: Record<string, string> = {
 };
 
 export default function PredictionResult({ result, onAddToCompare }: Props) {
-  const chartData = Object.entries(result.input_features).map(([k, v]) => ({
-    name: FEATURE_LABELS[k] || k,
-    value: Number(v),
-  }));
+  if (!result || typeof result.predicted_price !== "number" || !result.input_features) {
+    return (
+      <div className="flex items-center justify-center h-48 text-slate-500 text-sm">
+        Invalid prediction result.
+      </div>
+    );
+  }
+
+  const chartData = Object.entries(result.input_features)
+    .filter(([, v]) => v != null)
+    .map(([k, v]) => ({
+      name: FEATURE_LABELS[k] || k,
+      value: Number(v),
+    }));
 
   return (
     <div className="space-y-6">
@@ -46,31 +56,33 @@ export default function PredictionResult({ result, onAddToCompare }: Props) {
           {Object.entries(result.input_features).map(([k, v]) => (
             <div key={k} className="bg-slate-700/50 rounded-lg px-3 py-2 flex justify-between items-center">
               <span className="text-xs text-slate-400">{FEATURE_LABELS[k] || k}</span>
-              <span className="text-sm font-medium text-white">{v}</span>
+              <span className="text-sm font-medium text-white">{v ?? "—"}</span>
             </div>
           ))}
         </div>
       </div>
 
       {/* Chart */}
-      <div>
-        <h3 className="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-3">Feature Values</h3>
-        <ResponsiveContainer width="100%" height={200}>
-          <BarChart data={chartData} margin={{ top: 0, right: 0, left: -20, bottom: 40 }}>
-            <XAxis dataKey="name" tick={{ fill: "#94a3b8", fontSize: 10 }} angle={-35} textAnchor="end" />
-            <YAxis tick={{ fill: "#94a3b8", fontSize: 10 }} />
-            <Tooltip
-              contentStyle={{ backgroundColor: "#1e293b", border: "1px solid #334155", borderRadius: 8 }}
-              labelStyle={{ color: "#e2e8f0" }}
-            />
-            <Bar dataKey="value" radius={[4, 4, 0, 0]}>
-              {chartData.map((_, i) => (
-                <Cell key={i} fill={`hsl(${210 + i * 20}, 70%, 60%)`} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
+      {chartData.length > 0 && (
+        <div>
+          <h3 className="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-3">Feature Values</h3>
+          <ResponsiveContainer width="100%" height={200}>
+            <BarChart data={chartData} margin={{ top: 0, right: 0, left: -20, bottom: 40 }}>
+              <XAxis dataKey="name" tick={{ fill: "#94a3b8", fontSize: 10 }} angle={-35} textAnchor="end" />
+              <YAxis tick={{ fill: "#94a3b8", fontSize: 10 }} />
+              <Tooltip
+                contentStyle={{ backgroundColor: "#1e293b", border: "1px solid #334155", borderRadius: 8 }}
+                labelStyle={{ color: "#e2e8f0" }}
+              />
+              <Bar dataKey="value" radius={[4, 4, 0, 0]}>
+                {chartData.map((_, i) => (
+                  <Cell key={i} fill={`hsl(${210 + i * 20}, 70%, 60%)`} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      )}
     </div>
   );
 }
