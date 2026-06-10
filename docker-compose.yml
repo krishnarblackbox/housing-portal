@@ -1,0 +1,79 @@
+version: "3.9"
+
+networks:
+  portal-net:
+    driver: bridge
+
+services:
+  # ── Task 1 ML Model API ────────────────────────────────────────────────────
+  ml-api:
+    build:
+      context: ../housing-price-api
+    container_name: ml-api
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - portal-net
+
+  # ── App 1: Property Estimator Python Backend ───────────────────────────────
+  estimator-api:
+    build:
+      context: ./property-estimator-api
+    container_name: estimator-api
+    ports:
+      - "8001:8001"
+    environment:
+      - ML_API_URL=http://ml-api:8000
+    depends_on:
+      ml-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - portal-net
+
+  # ── App 2: Market Analysis Java Backend ────────────────────────────────────
+  market-api:
+    build:
+      context: ./market-analysis-api
+    container_name: market-api
+    ports:
+      - "8080:8080"
+    environment:
+      - ML_API_URL=http://ml-api:8000
+    depends_on:
+      ml-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+    networks:
+      - portal-net
+
+  # ── Next.js Portal ─────────────────────────────────────────────────────────
+  portal:
+    build:
+      context: ./portal
+    container_name: portal
+    ports:
+      - "3000:3000"
+    environment:
+      - ESTIMATOR_API_URL=http://estimator-api:8001
+      - MARKET_API_URL=http://market-api:8080
+    depends_on:
+      estimator-api:
+        condition: service_healthy
+      market-api:
+        condition: service_healthy
+    networks:
+      - portal-net

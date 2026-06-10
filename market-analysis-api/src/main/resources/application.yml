@@ -1,0 +1,18 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: market-analysis-api
+  cache:
+    type: caffeine
+    caffeine:
+      spec: maximumSize=500,expireAfterWrite=300s
+
+ml:
+  api:
+    url: ${ML_API_URL:http://localhost:8000}
+
+logging:
+  level:
+    com.portal: INFO

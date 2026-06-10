@@ -1,0 +1,11 @@
+package com.portal.market.model;
+
+public record WhatIfRequest(
+        double squareFootage,
+        int bedrooms,
+        double bathrooms,
+        int yearBuilt,
+        double lotSize,
+        double distanceToCityCenter,
+        double schoolRating
+) {}
